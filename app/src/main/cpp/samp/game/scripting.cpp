@@ -7,6 +7,7 @@ uintptr_t *pdwParamVars[18];
 
 uint8_t ExecuteScriptBuf()
 {
+    if (!gst) gst = new GAME_SCRIPT_THREAD{};
     gst->dwScriptIP = (uintptr_t)ScriptBuf;
     (( void (*)(GAME_SCRIPT_THREAD*))(g_libGTASA + (VER_x32 ? 0x0032B708 + 1 : 0x3F445C)))(gst);
 
@@ -15,6 +16,7 @@ uint8_t ExecuteScriptBuf()
 
 int ScriptCommand(const SCRIPT_COMMAND *pScriptCommand, ...)
 {
+    if (!gst) gst = new GAME_SCRIPT_THREAD{};
     if (!pScriptCommand || !pScriptCommand->Params) {
         //FLog("Error: Invalid ScriptCommand structure!");
         return 0;
