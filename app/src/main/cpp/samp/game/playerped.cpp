@@ -259,14 +259,14 @@ void CPlayerPed::TogglePlayerControllable(bool bControllable)
     if(!bControllable)
     {
         FLog("TogglePlayerControllable5");
-        ScriptCommand(&toggle_player_controllable, m_bytePlayerNumber, 0);
-        ScriptCommand(&lock_actor, m_dwGTAId, 1);
+        // ScriptCommand(&toggle_player_controllable, m_bytePlayerNumber, 0);
+        // ScriptCommand(&lock_actor, m_dwGTAId, 1);
     }
     else if(bControllable)
     {
         FLog("TogglePlayerControllable6");
-        ScriptCommand(&toggle_player_controllable, m_bytePlayerNumber, 1);
-        ScriptCommand(&lock_actor, m_dwGTAId, 0);
+        // ScriptCommand(&toggle_player_controllable, m_bytePlayerNumber, 1);
+        // ScriptCommand(&lock_actor, m_dwGTAId, 0);
     }
 }
 // 0.3.7
