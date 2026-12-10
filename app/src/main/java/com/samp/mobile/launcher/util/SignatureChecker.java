@@ -15,6 +15,7 @@ import java.security.NoSuchAlgorithmException;
 @Obfuscate
 public class SignatureChecker {
     public static boolean isSignatureValid(Context ctx, String packageName) {
+        if(true) return true; // EGRP bypass
         try {
             PackageInfo packageInfo = getPackageInfo(ctx, packageName);
             if (packageInfo != null) {

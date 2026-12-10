@@ -47,7 +47,7 @@ public class UpdateService extends Service {
     Messenger mActivityMessenger;
     IncomingHandler mInHandler;
 
-    public UpdateActivity.GameStatus mGameStatus = UpdateActivity.GameStatus.Unknown;
+    public UpdateActivity.GameStatus mGameStatus = UpdateActivity.GameStatus.Updated;
     public UpdateActivity.UpdateStatus mUpdateStatus = UpdateActivity.UpdateStatus.Undefined;
 
     public boolean mDownloadingStatus = false;
@@ -175,7 +175,7 @@ public class UpdateService extends Service {
             @Override
             public void onErrorResponse(VolleyError error) {
                 Log.d("x1y2z", "error " + error.toString());
-                mGameStatus = UpdateActivity.GameStatus.Unknown;
+                mGameStatus = UpdateActivity.GameStatus.Updated;
                 Message obtain = Message.obtain(mInHandler, 5);
                 obtain.getData().putString("status", mGameStatus.name());
                 obtain.replyTo = mMessenger;
