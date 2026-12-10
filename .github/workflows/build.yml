@@ -29,4 +29,4 @@ jobs:
         run: |
           SO=$(find app/build -path "*merged_native_libs*" -name "libsamp.so" | grep arm64-v8a | head -n 1)
           echo "Using $SO"
-          $ANDROID_HOME/ndk/26.2.11394342/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line -f -C -e "$SO" 0xe924c 0xf9674 0xea210 0xe8930
+          $ANDROID_HOME/ndk/26.2.11394342/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line -f -C -e "$SO" 0xe924c 0xf9678 0xea214 0xe8934
