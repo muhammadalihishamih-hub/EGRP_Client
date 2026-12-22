@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Emerald Grand RP v.2</title>
+<style>
+  :root {
+    --bg: #070b0a;
+    --card: rgba(12, 22, 19, 0.86);
+    --line: rgba(16, 185, 129, 0.28);
+    --em: #10b981;
+    --em2: #34d399;
+    --gold: #f59e0b;
+    --txt: #ecfdf5;
+    --mut: #9ca3af;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--txt); }
+  .bg {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(circle at 78% 18%, rgba(245,158,11,0.22), transparent 36%),
+      radial-gradient(circle at 20% 80%, rgba(16,185,129,0.28), transparent 42%),
+      linear-gradient(135deg, #050a08 0%, #0b1c17 50%, #101314 100%);
+    z-index: 0;
+  }
+  .screen { position: fixed; inset: 0; z-index: 1; display: none; padding: 18px 24px; flex-direction: column; justify-content: space-between; }
+  .screen.active { display: flex; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pill {
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; font-size: 12px; font-weight: 600; color: var(--txt);
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--em2); box-shadow: 0 0 10px var(--em2); }
+  .center-hero { text-align: center; margin: auto 0; }
+  .logo {
+    font-size: clamp(32px, 6vw, 56px); font-weight: 900; letter-spacing: 2px;
+    background: linear-gradient(90deg, #6ee7b7, #10b981, #fbbf24);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 8px 30px rgba(16,185,129,0.25);
+  }
+  .sub { margin-top: 6px; font-size: 12px; letter-spacing: 4px; color: #cbd5e1; text-transform: uppercase; }
+  .bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .srv-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .srv-num { width: 32px; height: 32px; border-radius: 10px; background: var(--em); color: #052e16; font-weight: 900; display: grid; place-items: center; }
+  .btn {
+    border: 0; border-radius: 14px; padding: 12px 30px; font-weight: 800; font-size: 14px;
+    letter-spacing: 1px; cursor: pointer; transition: transform .12s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-play { background: linear-gradient(90deg, #10b981, #34d399); color: #022c22; box-shadow: 0 8px 26px rgba(16,185,129,0.38); }
+  .btn-ghost { background: var(--card); color: var(--txt); border: 1px solid var(--line); }
+
+  /* Loading */
+  .bar-wrap { width: min(520px, 90vw); height: 6px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; margin-top: 14px; }
+  .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--em), var(--gold)); transition: width .2s; }
+
+  /* Character */
+  .char-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; margin: auto 0; align-items: center; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+  .stat-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+  .stat-row:last-child { border-bottom: 0; }
+  .val { color: var(--em2); font-weight: 700; }
+  .name-inp {
+    width: 100%; background: rgba(0,0,0,0.45); border: 1px solid var(--line); color: var(--txt);
+    border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 700; margin-top: 8px;
+  }
+
+  /* Spawn */
+  .spawn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: auto 0; }
+  .spawn-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 14px;
+    cursor: pointer; transition: all .15s; min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .spawn-card.sel { border-color: var(--em2); box-shadow: 0 0 24px rgba(16,185,129,0.32); transform: translateY(-3px); }
+  .spawn-tag { font-size: 10px; color: var(--gold); letter-spacing: 1.5px; text-transform: uppercase; font-weight: 800; }
+  .spawn-name { font-size: 16px; font-weight: 900; margin-top: 4px; }
+  .spawn-desc { font-size: 11px; color: var(--mut); margin-top: 6px; }
+
+  /* Phone overlay */
+  .phone {
+    position: fixed; right: 20px; bottom: 18px; width: 190px; height: 340px; border-radius: 28px;
+    background: linear-gradient(160deg, #061813, #0b2c22 55%, #17130a);
+    border: 3px solid #1f2937; box-shadow: 0 18px 50px rgba(0,0,0,0.65); z-index: 9;
+    display: none; flex-direction: column; align-items: center; padding: 18px 12px;
+  }
+  .phone.open { display: flex; }
+  .clock { font-size: 36px; font-weight: 900; margin-top: 18px; letter-spacing: -1px; }
+  .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-top: auto; }
+  .app { background: rgba(16,185,129,0.18); border: 1px solid var(--line); border-radius: 12px; height: 42px; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  @media (max-width: 720px) { .spawn-grid { grid-template-columns: repeat(2, 1fr); } .char-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<!-- HOME -->
+<section id="scr-home" class="screen active">
+  <div class="top">
+    <div style="display:flex;gap:8px;">
+      <button class="pill" onclick="go('scr-char')">👤 <span id="hdr-name">Player_Name</span></button>
+      <button class="pill" onclick="togglePhone()">📱 Phone</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="pill" onclick="go('scr-spawn')">🗺 Spawn</button>
+      <button class="pill" onclick="alert('Join Discord: discord.gg/egrp')">💬 Discord</button>
+    </div>
+  </div>
+  <div class="center-hero">
+    <div class="logo">EMERALD GRAND RP</div>
+    <div class="sub">Your Place In The City</div>
+  </div>
+  <div class="bottom">
+    <div class="srv-card">
+      <div class="srv-num">1</div>
+      <div>
+        <div style="font-size:12px;font-weight:800;">EGRP OFFICIAL #1</div>
+        <div style="font-size:11px;color:var(--em2);display:flex;align-items:center;gap:6px;"><span class="dot"></span> ONLINE</div>
+      </div>
+    </div>
+    <button class="btn btn-play" onclick="startConnect()">PLAY &raquo;</button>
+  </div>
+</section>
+
+<!-- CHARACTER -->
+<section id="scr-char" class="screen">
+  <div class="top">
+    <button class="pill" onclick="go('scr-home')">&larr; Back</button>
+    <div class="pill">CHARACTER PROFILE</div>
+  </div>
+  <div class="char-grid">
+    <div class="panel">
+      <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:1.5px;">PLAYER CHARACTER</div>
+      <input id="char-name-inp" class="name-inp" placeholder="FirstName_LastName" maxlength="24">
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn btn-play" style="padding:9px 16px;font-size:12px;" onclick="saveName()">Save Name</button>
+        <button class="btn btn-ghost" style="padding:9px 16px;font-size:12px;" onclick="go('scr-spawn')">Choose Spawn</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="stat-row"><span>Account ID</span><span class="val" id="st-id">Synced In-Game</span></div>
+      <div class="stat-row"><span>Level</span><span class="val" id="st-lvl">Dynamic</span></div>
+      <div class="stat-row"><span>XP</span><span class="val">Live MySQL</span></div>
+      <div class="stat-row"><span>Organization</span><span class="val">Faction / Gang</span></div>
+      <div class="stat-row"><span>Cash / Bank</span><span class="val">Server Synced</span></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <span style="font-size:12px;color:var(--mut);">Every player gets their own saved profile automatically.</span>
+    <button class="btn btn-play" onclick="startConnect()">PLAY &raquo;</button>
+  </div>
+</section>
+
+<!-- SPAWN -->
+<section id="scr-spawn" class="screen">
+  <div class="top">
+    <button class="pill" onclick="go('scr-home')">&larr; Back</button>
+    <div class="pill" style="color:var(--em2);">CHOOSE YOUR DESTINATION</div>
+  </div>
+  <div class="spawn-grid">
+    <div class="spawn-card sel" onclick="selSpawn(this,'Random Spawn')">
+      <div class="spawn-tag">Public</div><div class="spawn-name">RANDOM SPAWN</div>
+      <div class="spawn-desc">Spawn near a city garage</div>
+    </div>
+    <div class="spawn-card" onclick="selSpawn(this,'Family HQ')">
+      <div class="spawn-tag">Family</div><div class="spawn-name">FAMILY</div>
+      <div class="spawn-desc">Return to family house</div>
+    </div>
+    <div class="spawn-card" onclick="selSpawn(this,'Gang / Faction')">
+      <div class="spawn-tag">Organization</div><div class="spawn-name">GANG / FACTION</div>
+      <div class="spawn-desc">Spawn at org headquarters</div>
+    </div>
+    <div class="spawn-card" onclick="selSpawn(this,'My House')">
+      <div class="spawn-tag">Property</div><div class="spawn-name">MY HOUSE</div>
+      <div class="spawn-desc">Your personal property</div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div style="font-size:12px;color:var(--mut);">Selected: <b id="sel-spawn" style="color:var(--em2);">Random Spawn</b></div>
+    <button class="btn btn-play" onclick="startConnect()">PLAY &raquo;</button>
+  </div>
+</section>
+
+<!-- LOADING -->
+<section id="scr-load" class="screen">
+  <div></div>
+  <div class="center-hero" style="display:flex;flex-direction:column;align-items:center;">
+    <div class="logo" style="font-size:34px;">EMERALD GRAND RP</div>
+    <div style="margin-top:8px;font-size:13px;color:var(--em2);font-weight:700;" id="load-txt">CONNECTING TO THE SERVER...</div>
+    <div class="bar-wrap"><div class="bar" id="load-bar"></div></div>
+  </div>
+  <div class="top" style="font-size:11px;color:var(--mut);"><span>EGRP v.2 Client</span><span>Hidden IP Protected</span></div>
+</section>
+
+<!-- PHONE PREVIEW -->
+<div class="phone" id="egrp-phone">
+  <div style="font-size:10px;color:var(--em2);font-weight:800;">EGRP MOBILE</div>
+  <div class="clock" id="ist-clock">00:00</div>
+  <div style="font-size:10px;color:var(--mut);">Emerald OS • IST</div>
+  <div class="apps">
+    <div class="app">Call</div>
+    <div class="app">SMS</div>
+    <div class="app">Bank</div>
+    <div class="app">GPS</div>
+    <div class="app">Org</div>
+    <div class="app" onclick="togglePhone()">Close</div>
+  </div>
+</div>
+
+<script>
+  const savedName = localStorage.getItem("egrp_player_name") || "New_Player";
+  document.getElementById("hdr-name").textContent = savedName;
+  document.getElementById("char-name-inp").value = savedName;
+
+  function go(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+  function saveName() {
+    const v = (document.getElementById("char-name-inp").value || "").trim() || "New_Player";
+    localStorage.setItem("egrp_player_name", v);
+    document.getElementById("hdr-name").textContent = v;
+    if (window.EGRPBridge && window.EGRPBridge.setNick) window.EGRPBridge.setNick(v);
+  }
+  function selSpawn(el, name) {
+    document.querySelectorAll(".spawn-card").forEach(c => c.classList.remove("sel"));
+    el.classList.add("sel");
+    document.getElementById("sel-spawn").textContent = name;
+    localStorage.setItem("egrp_spawn", name);
+  }
+  function togglePhone() {
+    document.getElementById("egrp-phone").classList.toggle("open");
+  }
+  function updateClock() {
+    const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    document.getElementById("ist-clock").textContent = hh + ":" + mm;
+  }
+  setInterval(updateClock, 1000); updateClock();
+  function startConnect() {
+    go("scr-load");
+    let p = 0;
+    const t = setInterval(() => {
+      p += 12;
+      document.getElementById("load-bar").style.width = Math.min(p, 100) + "%";
+      if (p >= 100) {
+        clearInterval(t);
+        document.getElementById("load-txt").textContent = "Launching Emerald Grand RP...";
+        if (window.EGRPBridge && window.EGRPBridge.play) window.EGRPBridge.play();
+      }
+    }, 180);
+  }
+</script>
+</body>
+</html>
