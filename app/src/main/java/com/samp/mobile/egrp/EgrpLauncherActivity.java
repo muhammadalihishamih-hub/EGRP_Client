@@ -15,9 +15,28 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
 public class EgrpLauncherActivity extends Activity {
     private WebView webView;
     private String nextActivityClass = "";
+    private String serverHost = "188.165.192.24";
+    private int serverPort = 3505;
+    private String cacheUrl = "";
+    private int cacheVersion = 1;
+    private volatile boolean busy = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,6 +61,8 @@ public class EgrpLauncherActivity extends Activity {
             }
         } catch (Exception ignored) { }
 
+        loadServerConfig();
+
         webView = new WebView(this);
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -53,11 +74,127 @@ public class EgrpLauncherActivity extends Activity {
         webView.loadUrl("file:///android_asset/egrp_ui/index.html");
     }
 
+    private void loadServerConfig() {
+        try (InputStream is = getAssets().open("egrp_ui/server.json")) {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[1024];
+            int n;
+            while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+            JSONObject obj = new JSONObject(bos.toString("UTF-8"));
+            serverHost = obj.optString("host", serverHost);
+            serverPort = obj.optInt("port", serverPort);
+            cacheUrl = obj.optString("cacheUrl", "");
+            cacheVersion = obj.optInt("cacheVersion", 1);
+        } catch (Exception ignored) { }
+    }
+
+    private void sendProgress(final int pct, final String label) {
+        final String safe = label.replace("'", "");
+        runOnUiThread(() -> webView.evaluateJavascript(
+                "window.onEgrpProgress && window.onEgrpProgress(" + pct + ", '" + safe + "');",
+                null
+        ));
+    }
+
+    private void launchGame() {
+        runOnUiThread(() -> {
+            if (nextActivityClass == null || nextActivityClass.isEmpty()) {
+                Toast.makeText(this, "Game activity not configured", Toast.LENGTH_SHORT).show();
+                busy = false;
+                return;
+            }
+            try {
+                String full = nextActivityClass.startsWith(".")
+                        ? getPackageName() + nextActivityClass
+                        : nextActivityClass;
+                SharedPreferences sp = getSharedPreferences("egrp_prefs", MODE_PRIVATE);
+                String nick = sp.getString("player_nick", "New_Player");
+                Intent i = new Intent(this, Class.forName(full));
+                i.putExtra("egrp_nick", nick);
+                i.putExtra("egrp_host", serverHost);
+                i.putExtra("egrp_port", serverPort);
+                startActivity(i);
+                finish();
+            } catch (Exception e) {
+                busy = false;
+                Toast.makeText(this, "Launch failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void downloadAndExtractCache() {
+        File targetDir = getExternalFilesDir(null);
+        if (targetDir == null) targetDir = getFilesDir();
+        File zipFile = new File(getCacheDir(), "egrp_cache.zip");
+        try {
+            sendProgress(5, "CONNECTING TO CACHE SERVER");
+            URL url = new URL(cacheUrl);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.connect();
+            int total = conn.getContentLength();
+
+            try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                 FileOutputStream out = new FileOutputStream(zipFile)) {
+                byte[] buf = new byte[16384];
+                long read = 0;
+                int n;
+                int lastPct = -1;
+                while ((n = in.read(buf)) != -1) {
+                    out.write(buf, 0, n);
+                    read += n;
+                    if (total > 0) {
+                        int pct = (int) ((read * 65L) / total) + 5;
+                        if (pct != lastPct) {
+                            lastPct = pct;
+                            sendProgress(pct, "DOWNLOADING GAME FILES");
+                        }
+                    }
+                }
+            }
+
+            sendProgress(75, "EXTRACTING GAME FILES");
+            String baseCanonical = targetDir.getCanonicalPath() + File.separator;
+            try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile)))) {
+                ZipEntry entry;
+                byte[] buf = new byte[16384];
+                while ((entry = zis.getNextEntry()) != null) {
+                    File outFile = new File(targetDir, entry.getName());
+                    if (!outFile.getCanonicalPath().startsWith(baseCanonical)) continue;
+                    if (entry.isDirectory()) {
+                        outFile.mkdirs();
+                    } else {
+                        File parent = outFile.getParentFile();
+                        if (parent != null && !parent.exists()) parent.mkdirs();
+                        try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(outFile))) {
+                            int n;
+                            while ((n = zis.read(buf)) != -1) bos.write(buf, 0, n);
+                        }
+                    }
+                    zis.closeEntry();
+                }
+            }
+            zipFile.delete();
+            getSharedPreferences("egrp_prefs", MODE_PRIVATE)
+                    .edit().putInt("installed_cache_version", cacheVersion).apply();
+            sendProgress(100, "ENTERING EMERALD GRAND RP");
+            launchGame();
+        } catch (Exception e) {
+            busy = false;
+            sendProgress(0, "CACHE ERROR: " + e.getMessage());
+            runOnUiThread(() ->
+                    Toast.makeText(this, "Cache download failed: " + e.getMessage(), Toast.LENGTH_LONG).show()
+            );
+        }
+    }
+
     private class Bridge {
         @JavascriptInterface
         public void setNick(final String nick) {
-            SharedPreferences sp = getSharedPreferences("egrp_prefs", MODE_PRIVATE);
-            sp.edit().putString("player_nick", nick).apply();
+            getSharedPreferences("egrp_prefs", MODE_PRIVATE)
+                    .edit().putString("player_nick", nick).apply();
             runOnUiThread(() ->
                     Toast.makeText(EgrpLauncherActivity.this, "Saved: " + nick, Toast.LENGTH_SHORT).show()
             );
@@ -65,22 +202,20 @@ public class EgrpLauncherActivity extends Activity {
 
         @JavascriptInterface
         public void play() {
-            runOnUiThread(() -> {
-                if (nextActivityClass == null || nextActivityClass.isEmpty()) {
-                    Toast.makeText(EgrpLauncherActivity.this, "Game activity not set", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                try {
-                    String full = nextActivityClass.startsWith(".")
-                            ? getPackageName() + nextActivityClass
-                            : nextActivityClass;
-                    Intent i = new Intent(EgrpLauncherActivity.this, Class.forName(full));
-                    startActivity(i);
-                    finish();
-                } catch (Exception e) {
-                    Toast.makeText(EgrpLauncherActivity.this, "Launch failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                }
-            });
+            if (busy) return;
+            busy = true;
+            File texdb = new File(getExternalFilesDir(null), "texdb");
+            int installed = getSharedPreferences("egrp_prefs", MODE_PRIVATE)
+                    .getInt("installed_cache_version", 0);
+            boolean needDownload = (cacheUrl != null && !cacheUrl.isEmpty())
+                    && (!texdb.exists() || installed < cacheVersion);
+
+            if (needDownload) {
+                new Thread(EgrpLauncherActivity.this::downloadAndExtractCache).start();
+            } else {
+                sendProgress(100, "ENTERING EMERALD GRAND RP");
+                launchGame();
+            }
         }
     }
 }

@@ -206,6 +206,16 @@
       }
     }, 150);
   }
+
+  window.onEgrpProgress = function(pct, label) {
+    go("scr-load");
+    document.getElementById("load-bar").style.width = Math.min(pct, 100) + "%";
+    document.getElementById("load-pct").textContent = Math.min(pct, 100) + "%";
+    document.getElementById("load-txt").textContent = label || "PREPARING THE CITY";
+    document.getElementById("st1").innerHTML = pct >= 10 ? "<b>• INTERFACE</b>" : "• INTERFACE";
+    document.getElementById("st2").innerHTML = pct >= 50 ? "<b>• ENGINE</b>" : "• ENGINE";
+    document.getElementById("st3").innerHTML = pct >= 85 ? "<b>• CITY</b>" : "• CITY";
+  };
 </script>
 </body>
 </html>
