@@ -5,7 +5,7 @@
   "host": "188.165.192.24",
   "port": 7546,
   "cacheUrl": "https://github.com/muhammadalihishamih-hub/EGRP_Client/releases/download/v1.0/files.zip",
-  "cacheVersion": 1,
+  "cacheVersion": 2,
   "discord": "https://discord.gg/egrp",
   "version": "2.0.0",
   "theme": "emerald"
