@@ -126,35 +126,44 @@ public class EgrpLauncherActivity extends Activity {
         File targetDir = getExternalFilesDir(null);
         if (targetDir == null) targetDir = getFilesDir();
         File zipFile = new File(getCacheDir(), "egrp_cache.zip");
+        runOnUiThread(() -> getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
         try {
-            sendProgress(5, "CONNECTING TO CACHE SERVER");
-            URL url = new URL(cacheUrl);
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setInstanceFollowRedirects(true);
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(30000);
-            conn.connect();
-            int total = conn.getContentLength();
-
-            try (InputStream in = new BufferedInputStream(conn.getInputStream());
-                 FileOutputStream out = new FileOutputStream(zipFile)) {
-                byte[] buf = new byte[16384];
-                long read = 0;
-                int n;
-                int lastPct = -1;
-                while ((n = in.read(buf)) != -1) {
-                    out.write(buf, 0, n);
-                    read += n;
-                    if (total > 0) {
-                        int pct = (int) ((read * 65L) / total) + 5;
-                        if (pct != lastPct) {
-                            lastPct = pct;
-                            sendProgress(pct, "DOWNLOADING GAME FILES");
+            long total = -1;
+            Exception lastErr = null;
+            boolean ok = false;
+            for (int t = 0; t < 8; t++) {
+                try {
+                    long ex = zipFile.exists() ? zipFile.length() : 0L;
+                    HttpURLConnection c = (HttpURLConnection) new URL(cacheUrl).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(30000);
+                    c.setReadTimeout(60000);
+                    if (ex > 0) c.setRequestProperty("Range", "bytes=" + ex + "-");
+                    c.connect();
+                    int code = c.getResponseCode();
+                    if (code == 416) { ok = true; break; }
+                    boolean app = (code == 206);
+                    if (!app) ex = 0;
+                    long cl = c.getContentLengthLong();
+                    if (cl > 0) total = app ? ex + cl : cl;
+                    long rd = ex;
+                    int lp = -1, n;
+                    byte[] bf = new byte[131072];
+                    try (InputStream in = new BufferedInputStream(c.getInputStream(), 131072);
+                         FileOutputStream out = new FileOutputStream(zipFile, app)) {
+                        while ((n = in.read(bf)) != -1) {
+                            out.write(bf, 0, n);
+                            rd += n;
+                            if (total > 0) {
+                                int pc = (int) ((rd * 70L) / total) + 5;
+                                if (pc != lp) { lp = pc; sendProgress(pc, "DOWNLOADING GAME FILES"); }
+                            }
                         }
                     }
-                }
+                    if (total <= 0 || rd >= total) { ok = true; break; }
+                } catch (Exception e) { lastErr = e; Thread.sleep(2500); }
             }
-
+            if (!ok) throw lastErr != null ? lastErr : new Exception("Download incomplete");
             sendProgress(75, "EXTRACTING GAME FILES");
             String baseCanonical = targetDir.getCanonicalPath() + File.separator;
             try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile)))) {
@@ -208,7 +217,7 @@ public class EgrpLauncherActivity extends Activity {
             int installed = getSharedPreferences("egrp_prefs", MODE_PRIVATE)
                     .getInt("installed_cache_version", 0);
             boolean needDownload = (cacheUrl != null && !cacheUrl.isEmpty())
-                    && (!texdb.exists() || installed < cacheVersion);
+                    && !texdb.exists();
 
             if (needDownload) {
                 new Thread(EgrpLauncherActivity.this::downloadAndExtractCache).start();
