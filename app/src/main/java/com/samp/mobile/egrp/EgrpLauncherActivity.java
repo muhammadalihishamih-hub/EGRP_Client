@@ -125,45 +125,50 @@ public class EgrpLauncherActivity extends Activity {
     private void downloadAndExtractCache() {
         File targetDir = getExternalFilesDir(null);
         if (targetDir == null) targetDir = getFilesDir();
-        File zipFile = new File(getCacheDir(), "egrp_cache.zip");
+        File zipFile = new File(targetDir, "egrp_cache.zip");
         runOnUiThread(() -> getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
         try {
-            long total = -1;
-            Exception lastErr = null;
-            boolean ok = false;
-            for (int t = 0; t < 8; t++) {
-                try {
-                    long ex = zipFile.exists() ? zipFile.length() : 0L;
-                    HttpURLConnection c = (HttpURLConnection) new URL(cacheUrl).openConnection();
-                    c.setInstanceFollowRedirects(true);
-                    c.setConnectTimeout(30000);
-                    c.setReadTimeout(60000);
-                    if (ex > 0) c.setRequestProperty("Range", "bytes=" + ex + "-");
-                    c.connect();
-                    int code = c.getResponseCode();
-                    if (code == 416) { ok = true; break; }
-                    boolean app = (code == 206);
-                    if (!app) ex = 0;
-                    long cl = c.getContentLengthLong();
-                    if (cl > 0) total = app ? ex + cl : cl;
-                    long rd = ex;
-                    int lp = -1, n;
-                    byte[] bf = new byte[131072];
-                    try (InputStream in = new BufferedInputStream(c.getInputStream(), 131072);
-                         FileOutputStream out = new FileOutputStream(zipFile, app)) {
-                        while ((n = in.read(bf)) != -1) {
-                            out.write(bf, 0, n);
-                            rd += n;
-                            if (total > 0) {
-                                int pc = (int) ((rd * 70L) / total) + 5;
-                                if (pc != lp) { lp = pc; sendProgress(pc, "DOWNLOADING GAME FILES"); }
-                            }
-                        }
-                    }
-                    if (total <= 0 || rd >= total) { ok = true; break; }
-                } catch (Exception e) { lastErr = e; Thread.sleep(2500); }
+            android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            android.content.SharedPreferences prefs = getSharedPreferences("egrp_prefs", MODE_PRIVATE);
+            long dmId = prefs.getLong("dm_id", -1L);
+            boolean needEq = true;
+            if (dmId != -1L) {
+                android.database.Cursor c = dm.query(new android.app.DownloadManager.Query().setFilterById(dmId));
+                if (c != null && c.moveToFirst()) {
+                    int st = c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS));
+                    if (st == 2 || st == 1 || st == 4 || (st == 8 && zipFile.exists())) needEq = false;
+                    c.close();
+                } else if (c != null) c.close();
             }
-            if (!ok) throw lastErr != null ? lastErr : new Exception("Download incomplete");
+            if (needEq) {
+                if (zipFile.exists()) zipFile.delete();
+                android.app.DownloadManager.Request req = new android.app.DownloadManager.Request(android.net.Uri.parse(cacheUrl));
+                req.setTitle("EGRP Game Files");
+                req.setDescription("Downloading Emerald Grand RP...");
+                req.setNotificationVisibility(0);
+                req.setAllowedOverMetered(true);
+                req.setAllowedOverRoaming(true);
+                req.setDestinationInExternalFilesDir(this, null, "egrp_cache.zip");
+                dmId = dm.enqueue(req);
+                prefs.edit().putLong("dm_id", dmId).apply();
+            }
+            int lp = -1;
+            while (true) {
+                android.database.Cursor c = dm.query(new android.app.DownloadManager.Query().setFilterById(dmId));
+                if (c == null || !c.moveToFirst()) { if (c != null) c.close(); throw new Exception("Download cancelled"); }
+                int st = c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS));
+                long dl = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                long tot = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                c.close();
+                if (st == 8) break;
+                if (st == 16) { prefs.edit().remove("dm_id").apply(); throw new Exception("Download failed"); }
+                if (tot > 0) {
+                    int pc = (int) ((dl * 70L) / tot) + 5;
+                    if (pc != lp) { lp = pc; sendProgress(pc, "DOWNLOADING GAME FILES"); }
+                } else { sendProgress(5, "DOWNLOADING IN BACKGROUND"); }
+                Thread.sleep(1000);
+            }
+            prefs.edit().remove("dm_id").apply();
             sendProgress(75, "EXTRACTING GAME FILES");
             String baseCanonical = targetDir.getCanonicalPath() + File.separator;
             try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile)))) {
