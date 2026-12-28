@@ -16,7 +16,7 @@ jobs:
       - name: Generate Keystore
         run: |
           mkdir -p keys
-          keytool -genkeypair -v -keystore keys/new.jks -keyalg RSA -keysize 2048 -validity 10000 -alias key0 -storepass 123123 -keypass 123123 -dname "CN=EGRP,O=EGRP,C=IN"
+          if [ -n "${{ secrets.EGRP_KEYSTORE_B64 }}" ]; then echo "${{ secrets.EGRP_KEYSTORE_B64 }}" | base64 -d > keys/new.jks; else keytool -genkeypair -v -keystore keys/new.jks -keyalg RSA -keysize 2048 -validity 10000 -alias key0 -storepass 123123 -keypass 123123 -dname "CN=EGRP,O=EGRP,C=IN"; fi
       - name: Build Release APK
         run: |
           chmod +x gradlew
