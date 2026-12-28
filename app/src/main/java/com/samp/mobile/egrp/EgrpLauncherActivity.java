@@ -179,6 +179,7 @@ public class EgrpLauncherActivity extends Activity {
                 while (en.hasMoreElements()) {
                     java.util.zip.ZipEntry entry = en.nextElement();
                     String name = entry.getName().replace('\\', '/');
+                    name = name.replace("emrp_map", "egrp_map");
                     if (name.startsWith("com.esamp.launcher/files/")) name = name.substring(25);
                     else if (name.startsWith("files/")) name = name.substring(6);
                     if (name.isEmpty()) { doneE++; continue; }
