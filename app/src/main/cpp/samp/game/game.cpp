@@ -657,6 +657,7 @@ bool CGame::InitialiseRenderWare() {
     TextureDatabaseRuntime::Load("menu", false, TextureDatabaseFormat::DF_PVR);
 #else
     TextureDatabaseRuntime::Load("samp", false, TextureDatabaseFormat::DF_Default);
+	TextureDatabaseRuntime::Load("egrp_map", false, TextureDatabaseFormat::DF_Default);
     TextureDatabaseRuntime::Load("mobile", false, TextureDatabaseFormat::DF_Default);
     TextureDatabaseRuntime::Load("txd", false, TextureDatabaseFormat::DF_Default);
     TextureDatabaseRuntime::Load("gta3", false, TextureDatabaseFormat::DF_Default);
