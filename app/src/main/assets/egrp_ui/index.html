@@ -138,13 +138,13 @@
     <div class="pill" style="color:var(--em2);">CHOOSE YOUR DESTINATION</div>
   </div>
   <div class="spawn-grid">
-    <div class="sc sel" onclick="selSpawn(this,'Random Spawn')"><div style="font-size:10px;color:var(--gold);font-weight:800;">PUBLIC</div><div style="font-size:16px;font-weight:900;">RANDOM SPAWN</div><div style="font-size:11px;color:var(--mut);margin-top:4px;">Near a city garage</div></div>
-    <div class="sc" onclick="selSpawn(this,'Family HQ')"><div style="font-size:10px;color:var(--gold);font-weight:800;">FAMILY</div><div style="font-size:16px;font-weight:900;">FAMILY</div><div style="font-size:11px;color:var(--mut);margin-top:4px;">Return to family house</div></div>
-    <div class="sc" onclick="selSpawn(this,'Gang / Faction')"><div style="font-size:10px;color:var(--gold);font-weight:800;">ORG</div><div style="font-size:16px;font-weight:900;">GANG / FACTION</div><div style="font-size:11px;color:var(--mut);margin-top:4px;">Org headquarters</div></div>
-    <div class="sc" onclick="selSpawn(this,'My House')"><div style="font-size:10px;color:var(--gold);font-weight:800;">PROPERTY</div><div style="font-size:16px;font-weight:900;">MY HOUSE</div><div style="font-size:11px;color:var(--mut);margin-top:4px;">Your personal home</div></div>
+    <div class="sc sel" onclick="selSettings(this,'Random Settings')"><div style="font-size:10px;color:var(--gold);font-weight:800;">PUBLIC</div><div style="font-size:16px;font-weight:900;">RANDOM SPAWN</div><div style="font-size:11px;color:var(--mut);margin-top:4px;">Near a city garage</div></div>
+    <div class="sc" onclick="selSettings(this,'Family HQ')"><div style="font-size:10px;color:var(--gold);font-weight:800;">FAMILY</div><div style="font-size:16px;font-weight:900;">FAMILY</div><div style="font-size:11px;color:var(--mut);margin-top:4px;">Return to family house</div></div>
+    <div class="sc" onclick="selSettings(this,'Gang / Faction')"><div style="font-size:10px;color:var(--gold);font-weight:800;">ORG</div><div style="font-size:16px;font-weight:900;">GANG / FACTION</div><div style="font-size:11px;color:var(--mut);margin-top:4px;">Org headquarters</div></div>
+    <div class="sc" onclick="selSettings(this,'My House')"><div style="font-size:10px;color:var(--gold);font-weight:800;">PROPERTY</div><div style="font-size:16px;font-weight:900;">MY HOUSE</div><div style="font-size:11px;color:var(--mut);margin-top:4px;">Your personal home</div></div>
   </div>
   <div class="bottom">
-    <div style="font-size:12px;">Selected: <b id="sel-spawn" style="color:var(--em2);">Random Spawn</b></div>
+    <div style="font-size:12px;">Selected: <b id="sel-spawn" style="color:var(--em2);">Random Settings</b></div>
     <button class="btn-play" onclick="startConnect()">PLAY &raquo;</button>
   </div>
 </section>
@@ -178,7 +178,7 @@
     document.getElementById("hdr-name").textContent = v;
     if (window.EGRPBridge && window.EGRPBridge.setNick) window.EGRPBridge.setNick(v);
   }
-  function selSpawn(el, n) {
+  function selSettings(el, n) {
     document.querySelectorAll(".sc").forEach(c => c.classList.remove("sel"));
     el.classList.add("sel");
     document.getElementById("sel-spawn").textContent = n;

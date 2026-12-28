@@ -254,6 +254,9 @@ public class EgrpLauncherActivity extends Activity {
         }
 
         @JavascriptInterface
+        @JavascriptInterface
+        public void openSettings() { EgrpSettingsModal.show(EgrpLauncherActivity.this, serverHost, serverPort); }
+        @JavascriptInterface
         public void play() {
             if (busy) return;
             busy = true;
