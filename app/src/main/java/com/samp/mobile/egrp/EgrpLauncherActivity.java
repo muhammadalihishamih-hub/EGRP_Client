@@ -254,6 +254,8 @@ public class EgrpLauncherActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openUrl(final String u){try{startActivity(new Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(u)));}catch(Throwable ignored){}}
+        @JavascriptInterface
         public void openSettings() { EgrpSettingsModal.show(EgrpLauncherActivity.this, serverHost, serverPort); }
         @JavascriptInterface
         public void play() {
