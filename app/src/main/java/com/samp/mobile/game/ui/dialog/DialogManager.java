@@ -84,6 +84,7 @@ public class DialogManager {
 
     public DialogManager(Activity activity) {
         this.activity = activity;
+        activity.runOnUiThread(() -> { try { android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(activity.getAssets().open("egrp_ui/hud_logo.png")); android.widget.ImageView iv = new android.widget.ImageView(activity); iv.setImageBitmap(bm); iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER); iv.setClickable(false); iv.setFocusable(false); android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams((int)(115*activity.getResources().getDisplayMetrics().density),(int)(60*activity.getResources().getDisplayMetrics().density), android.view.Gravity.TOP|android.view.Gravity.CENTER_HORIZONTAL); lp.topMargin=(int)(4*activity.getResources().getDisplayMetrics().density); ((android.view.ViewGroup)activity.findViewById(android.R.id.content)).addView(iv, lp); } catch (Throwable ignored) {} });
 
         ConstraintLayout layout = (ConstraintLayout) activity.getLayoutInflater().inflate(R.layout.dialog, null);
         activity.addContentView(layout, new ConstraintLayout.LayoutParams(-1, -1));
