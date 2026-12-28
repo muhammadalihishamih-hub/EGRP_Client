@@ -171,23 +171,31 @@ public class EgrpLauncherActivity extends Activity {
             prefs.edit().remove("dm_id").apply();
             sendProgress(75, "EXTRACTING GAME FILES");
             String baseCanonical = targetDir.getCanonicalPath() + File.separator;
-            try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile)))) {
-                ZipEntry entry;
-                byte[] buf = new byte[16384];
-                while ((entry = zis.getNextEntry()) != null) {
-                    File outFile = new File(targetDir, entry.getName());
-                    if (!outFile.getCanonicalPath().startsWith(baseCanonical)) continue;
-                    if (entry.isDirectory()) {
-                        outFile.mkdirs();
-                    } else {
+            try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zipFile)) {
+                java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zf.entries();
+                int totE = Math.max(1, zf.size()), doneE = 0, lpE = -1;
+                byte[] buf = new byte[131072];
+                while (en.hasMoreElements()) {
+                    java.util.zip.ZipEntry entry = en.nextElement();
+                    String name = entry.getName().replace('\\', '/');
+                    if (name.startsWith("com.esamp.launcher/files/")) name = name.substring(25);
+                    else if (name.startsWith("files/")) name = name.substring(6);
+                    if (name.isEmpty()) { doneE++; continue; }
+                    File outFile = new File(targetDir, name);
+                    if (!outFile.getCanonicalPath().startsWith(baseCanonical)) { doneE++; continue; }
+                    if (entry.isDirectory()) { outFile.mkdirs(); }
+                    else {
                         File parent = outFile.getParentFile();
                         if (parent != null && !parent.exists()) parent.mkdirs();
-                        try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(outFile))) {
+                        try (InputStream is = zf.getInputStream(entry);
+                             FileOutputStream fos = new FileOutputStream(outFile)) {
                             int n;
-                            while ((n = zis.read(buf)) != -1) bos.write(buf, 0, n);
+                            while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
                         }
                     }
-                    zis.closeEntry();
+                    doneE++;
+                    int pc = 75 + (doneE * 24) / totE;
+                    if (pc != lpE) { lpE = pc; sendProgress(pc, "EXTRACTING GAME FILES"); }
                 }
             }
             zipFile.delete();
