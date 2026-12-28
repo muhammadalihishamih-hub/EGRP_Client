@@ -97,6 +97,32 @@ public class EgrpLauncherActivity extends Activity {
         ));
     }
 
+    private void writeSettingsIni(String nick) {
+        try {
+            File dir = new File(getExternalFilesDir(null), "SAMP");
+            if (!dir.exists()) dir.mkdirs();
+            File ini = new File(dir, "settings.ini");
+            StringBuilder out = new StringBuilder();
+            boolean hn=false, hh=false, hp=false;
+            if (ini.exists()) {
+                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(ini))) {
+                    String ln;
+                    while ((ln = br.readLine()) != null) {
+                        String t = ln.trim().toLowerCase();
+                        if (t.startsWith("name ") || t.startsWith("name=")) { out.append("name = ").append(nick).append("\n"); hn=true; }
+                        else if (t.startsWith("host ") || t.startsWith("host=")) { out.append("host = ").append(serverHost).append("\n"); hh=true; }
+                        else if (t.startsWith("port ") || t.startsWith("port=")) { out.append("port = ").append(serverPort).append("\n"); hp=true; }
+                        else out.append(ln).append("\n");
+                    }
+                }
+            } else { out.append("[client]\n"); }
+            String res = out.toString();
+            if (!hn) res = res.replace("[client]", "[client]\nname = " + nick);
+            if (!hh) res = res.replace("[client]", "[client]\nhost = " + serverHost);
+            if (!hp) res = res.replace("[client]", "[client]\nport = " + serverPort);
+            try (FileOutputStream fos = new FileOutputStream(ini, false)) { fos.write(res.getBytes("UTF-8")); }
+        } catch (Throwable ignored) {}
+    }
     private void launchGame() {
         runOnUiThread(() -> {
             if (nextActivityClass == null || nextActivityClass.isEmpty()) {
@@ -109,7 +135,9 @@ public class EgrpLauncherActivity extends Activity {
                         ? getPackageName() + nextActivityClass
                         : nextActivityClass;
                 SharedPreferences sp = getSharedPreferences("egrp_prefs", MODE_PRIVATE);
-                String nick = sp.getString("player_nick", "New_Player");
+                String nick = sp.getString("player_nick", "").trim();
+                if (nick.isEmpty() || nick.equalsIgnoreCase("New_Player") || nick.length() < 3) { Toast.makeText(this, "Please enter your Nickname first!", Toast.LENGTH_LONG).show(); busy = false; return; }
+                writeSettingsIni(nick);
                 Intent i = new Intent(this, Class.forName(full));
                 i.putExtra("egrp_nick", nick);
                 i.putExtra("egrp_host", serverHost);
@@ -218,7 +246,8 @@ public class EgrpLauncherActivity extends Activity {
         @JavascriptInterface
         public void setNick(final String nick) {
             getSharedPreferences("egrp_prefs", MODE_PRIVATE)
-                    .edit().putString("player_nick", nick).apply();
+                    .edit().putString("player_nick", nick.trim()).apply();
+            writeSettingsIni(nick.trim());
             runOnUiThread(() ->
                     Toast.makeText(EgrpLauncherActivity.this, "Saved: " + nick, Toast.LENGTH_SHORT).show()
             );
