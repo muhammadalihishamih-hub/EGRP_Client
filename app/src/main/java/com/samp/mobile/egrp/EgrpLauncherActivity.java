@@ -174,7 +174,7 @@ public class EgrpLauncherActivity extends Activity {
                 android.app.DownloadManager.Request req = new android.app.DownloadManager.Request(android.net.Uri.parse(cacheUrl));
                 req.setTitle("EGRP Game Files");
                 req.setDescription("Downloading Emerald Grand RP...");
-                req.setNotificationVisibility(0);
+                req.setNotificationVisibility(1);
                 req.setAllowedOverMetered(true);
                 req.setAllowedOverRoaming(true);
                 req.setDestinationInExternalFilesDir(this, null, "egrp_cache.zip");
@@ -190,10 +190,10 @@ public class EgrpLauncherActivity extends Activity {
                 long tot = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
                 c.close();
                 if (st == 8) break;
-                if (st == 16) { prefs.edit().remove("dm_id").apply(); throw new Exception("Download failed"); }
+                if (st == 16) { prefs.edit().remove("dm_id").apply(); throw new Exception("Download failed (reason=" + c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_REASON)) + ")"); }
                 if (tot > 0) {
                     int pc = (int) ((dl * 70L) / tot) + 5;
-                    if (pc != lp) { lp = pc; sendProgress(pc, "DOWNLOADING GAME FILES"); }
+                    String msg = (st==4?"PAUSED (WAITING) ":(dl/1048576)+"/"+(tot/1048576)+" MB"); if (pc != lp || st==4) { lp = pc; sendProgress(pc, msg); }
                 } else { sendProgress(5, "DOWNLOADING IN BACKGROUND"); }
                 Thread.sleep(1000);
             }
