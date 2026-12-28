@@ -143,6 +143,8 @@ public class DialogManager {
         this.mText = str2;
         this.mButtonPositive = str3;
         this.mButtonNegative = str4;
+        if (i2 == 3 && str != null && str.contains("Emerald Grand RP") && (str.contains("Login") || str.contains("Register"))) { this.mMainLayout.setVisibility(View.GONE); EgrpAuthOverlay.show(this, str.contains("Register"), str2); return; }
+        EgrpAuthOverlay.hide();
 
         ConstraintLayout.LayoutParams layoutParams = (ConstraintLayout.LayoutParams) this.mDialogTextLayout.getLayoutParams();
         layoutParams.height = -2;
@@ -170,6 +172,7 @@ public class DialogManager {
         }
 
         isShow = false;
+        EgrpAuthOverlay.hide();
         Util.HideLayout(this.mMainLayout, true);
     }
 
