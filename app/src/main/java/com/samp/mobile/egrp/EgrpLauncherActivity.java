@@ -256,7 +256,7 @@ public class EgrpLauncherActivity extends Activity {
         @JavascriptInterface
         public void openUrl(final String u){try{startActivity(new Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(u)));}catch(Throwable ignored){}}
         @JavascriptInterface
-        public void openSettings() { EgrpSettingsModal.show(EgrpLauncherActivity.this, serverHost, serverPort); }
+        public void openSettings() { try{EgrpSettingsModal.show(EgrpLauncherActivity.this, serverHost, serverPort);}catch(Throwable e){runOnUiThread(()->Toast.makeText(EgrpLauncherActivity.this,"ERR: "+e,1).show());} }
         @JavascriptInterface
         public void play() {
             if (busy) return;
@@ -265,7 +265,7 @@ public class EgrpLauncherActivity extends Activity {
             int installed = getSharedPreferences("egrp_prefs", MODE_PRIVATE)
                     .getInt("installed_cache_version", 0);
             boolean needDownload = (cacheUrl != null && !cacheUrl.isEmpty())
-                    && !texdb.exists();
+                    && !new File(texdb, "gta3.img").exists();
 
             if (needDownload) {
                 new Thread(EgrpLauncherActivity.this::downloadAndExtractCache).start();
