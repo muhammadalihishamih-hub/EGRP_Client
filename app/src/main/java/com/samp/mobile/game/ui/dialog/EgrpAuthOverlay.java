@@ -22,8 +22,18 @@ public class EgrpAuthOverlay {
             if (v.getParent() instanceof ViewGroup) ((ViewGroup)v.getParent()).removeView(v);
         }
     }
+    private static Activity unwrapActivity(android.content.Context ctx) {
+        while (ctx instanceof android.content.ContextWrapper) {
+            if (ctx instanceof Activity) return (Activity) ctx;
+            ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+        }
+        return null;
+    }
+
     public static void show(final DialogManager dm, final boolean isReg, final String msg) {
-        final Activity a = (Activity) dm.mMainLayout.getContext();
+        if (dm == null || dm.mMainLayout == null) return;
+        final Activity a = unwrapActivity(dm.mMainLayout.getContext());
+        if (a == null || a.isFinishing()) return;
         a.runOnUiThread(() -> {
             hide();
             final SharedPreferences sp = a.getSharedPreferences("egrp_auth", 0);
