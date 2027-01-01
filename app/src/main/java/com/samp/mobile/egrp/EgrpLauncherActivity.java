@@ -41,6 +41,7 @@ public class EgrpLauncherActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.samp.mobile.launcher.AppUpdater.checkForUpdate(this);
         EgrpUpdater.check(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setFlags(
